@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 220px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 16px;
+    }
+    h1 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      text-align: center;
+      color: #cdd6f4;
+    }
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #313244;
+    }
+    .toggle-item:last-child { border-bottom: none; }
+    .toggle-label {
+      font-size: 13px;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #45475a;
+      border-radius: 24px;
+      transition: background-color 0.2s;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #cdd6f4;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    input:checked + .slider {
+      background-color: #6366f1;
+    }
+    input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+  </style>
+</head>
+<body>
+  <h1>Focus Defender</h1>
+  <div class="toggle-item">
+    <span class="toggle-label">哔哩哔哩</span>
+    <label class="switch">
+      <input type="checkbox" id="bilibili" checked>
+      <span class="slider"></span>
+    </label>
+  </div>
+  <div class="toggle-item">
+    <span class="toggle-label">小红书</span>
+    <label class="switch">
+      <input type="checkbox" id="xiaohongshu" checked>
+      <span class="slider"></span>
+    </label>
+  </div>
+  <div class="toggle-item">
+    <span class="toggle-label">知乎</span>
+    <label class="switch">
+      <input type="checkbox" id="zhihu" checked>
+      <span class="slider"></span>
+    </label>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

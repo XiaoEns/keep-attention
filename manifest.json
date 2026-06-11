@@ -1,8 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Focus Defender",
-  "version": "1.0",
+  "version": "1.1",
   "description": "屏蔽B站、小红书、知乎首页的推荐内容，保护注意力",
+  "permissions": ["storage"],
+  "icons": {
+    "16": "icons/icon16.svg",
+    "48": "icons/icon48.svg",
+    "128": "icons/icon128.svg"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Focus Defender"
+  },
   "content_scripts": [
     {
       "matches": [

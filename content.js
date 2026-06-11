@@ -1,13 +1,21 @@
-// content.js - 修复 B 站 .header-channel 隐藏失效 + 知乎路由切换
-console.log("Focus Defender 已启动（动态CSS修复版）");
+// content.js - Focus Defender：屏蔽B站/小红书/知乎首页推荐内容，支持 popup 开关控制
+console.log("Focus Defender 已启动");
 
-let styleTag = null;
+// ========== 工具函数 ==========
 
-// 获取当前网站的隐藏规则（CSS 选择器）
+/** 获取当前站点对应的 storage key */
+function getSiteKey() {
+  const host = window.location.hostname;
+  if (host.includes("bilibili.com")) return "bilibili";
+  if (host.includes("xiaohongshu.com")) return "xiaohongshu";
+  if (host.includes("zhihu.com")) return "zhihu";
+  return null;
+}
+
+/** 获取当前网站的隐藏规则（CSS 选择器） */
 function getHideCSS() {
   const host = window.location.hostname;
   if (host.includes("bilibili.com")) {
-    // 将你要隐藏的所有选择器写在这里，确保 .header-channel 被包含
     return `
       .bili-feed4-layout,
       .fixed-channel-shim,
@@ -16,7 +24,7 @@ function getHideCSS() {
     `;
   }
   if (host.includes("xiaohongshu.com")) {
-    return `#exploreFeeds`;
+    return "#exploreFeeds";
   }
   if (host.includes("zhihu.com")) {
     return `
@@ -27,8 +35,8 @@ function getHideCSS() {
   return null;
 }
 
-// 判断当前页面是否为首页
-function needHide() {
+/** 判断当前页面是否为首页（不含站点开关逻辑） */
+function isHomePage() {
   const { pathname } = window.location;
   const host = window.location.hostname;
   if (host.includes("bilibili.com")) {
@@ -43,47 +51,66 @@ function needHide() {
   return false;
 }
 
-// 注入或移除样式
+// ========== 状态与 DOM 操作 ==========
+
+const siteKey = getSiteKey();
+
+let styleTag = null;
+// 默认 true，storage 读取完成后更新为真实值
+let siteEnabled = true;
+
+/** 注入或移除隐藏样式（同时检查首页 + 站点开关） */
 function applyHide() {
-  const shouldHide = needHide();
+  const shouldHide = isHomePage() && siteEnabled;
   if (shouldHide) {
     if (!styleTag) {
       const cssRules = getHideCSS();
       if (!cssRules) return;
       styleTag = document.createElement("style");
       styleTag.id = "focus-defender-style";
-      // 使用 !important 确保优先级
       styleTag.textContent = `${cssRules} { display: none !important; }`;
-      // 尽可能早地添加到 DOM
       (document.head || document.documentElement).appendChild(styleTag);
-      console.log("✅ 已注入隐藏样式（首页）");
+      console.log("Focus Defender: 已注入隐藏样式（首页）");
     }
   } else {
     if (styleTag) {
       styleTag.remove();
       styleTag = null;
-      console.log("🔓 已移除隐藏样式（离开首页）");
+      console.log("Focus Defender: 已移除隐藏样式（离开首页或站点已禁用）");
     }
   }
 }
 
-// 将 style 移动到 <head> 中（如果存在）
+/** 将 style 移动到 <head> 中（如果存在且位置不对） */
 function moveStyleToHead() {
   if (styleTag && document.head && styleTag.parentNode !== document.head) {
     document.head.appendChild(styleTag);
   }
 }
 
-// 立即执行（此时可能还没有 head，会添加到 documentElement）
+// ========== 初始化：立即执行 + 异步读取 storage ==========
+
 applyHide();
 moveStyleToHead();
 
-// 等待 head 出现后移动样式
-if (!document.head) {
-  document.addEventListener("DOMContentLoaded", moveStyleToHead);
-}
+// 异步读取 storage，用真实开关状态覆盖默认值
+chrome.storage.sync.get(null, (items) => {
+  siteEnabled = items[siteKey] !== false; // undefined 视为 true（默认开启）
+  applyHide();
+});
 
-// 监听 SPA 路由变化（解决知乎、B站内部跳转）
+// ========== 实时响应 popup 开关变化 ==========
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== "sync") return;
+  if (changes[siteKey]) {
+    siteEnabled = changes[siteKey].newValue;
+    applyHide();
+  }
+});
+
+// ========== SPA 路由监听（B站、知乎内部跳转） ==========
+
 let lastUrl = location.href;
 const routeObserver = new MutationObserver(() => {
   const currentUrl = location.href;
@@ -95,10 +122,16 @@ const routeObserver = new MutationObserver(() => {
 });
 routeObserver.observe(document, { subtree: true, childList: true });
 
-// 额外监听 DOM 变化，防止动态插入的内容没被样式覆盖（虽然样式已够，但双重保险）
+// 等待 head 出现后移动样式
+if (!document.head) {
+  document.addEventListener("DOMContentLoaded", moveStyleToHead);
+}
+
+// ========== DOM 恢复保护 ==========
+
 const domObserver = new MutationObserver(() => {
   // 如果当前需要隐藏但样式标签意外丢失，重新注入
-  if (needHide() && !styleTag) {
+  if (isHomePage() && siteEnabled && !styleTag) {
     applyHide();
   }
 });
@@ -110,7 +143,8 @@ if (document.body) {
   });
 }
 
-// 页面完全加载后再确保一次
+// ========== 页面加载完成兜底 ==========
+
 window.addEventListener("load", () => {
   applyHide();
   moveStyleToHead();
