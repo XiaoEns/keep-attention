@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Focus Defender",
+  "version": "1.0",
+  "description": "屏蔽B站、小红书、知乎首页的推荐内容，保护注意力",
+  "content_scripts": [
+    {
+      "matches": [
+        "*://www.bilibili.com/*",
+        "*://www.xiaohongshu.com/*",
+        "*://www.zhihu.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "host_permissions": [
+    "*://www.bilibili.com/*",
+    "*://www.xiaohongshu.com/*",
+    "*://www.zhihu.com/*"
+  ]
+}
